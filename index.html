@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CatalogFlow | Автономный виджет-каталог для digital-агентств</title>
+    <script src="widget.js" defer></script>
+    <style>
+        :root { --bg: #F4F6F9; --ink: #0B1120; --muted: #475569; --surface: rgba(255, 255, 255, 0.86); --border: rgba(15, 23, 42, 0.1); --accent: #7c6cff; }
+        * { box-sizing: border-box; }
+        body { font-family: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif; margin: 0; padding: 32px 24px 64px; background: radial-gradient(circle at 12% 0%, rgba(124, 108, 255, 0.12), transparent 36%), radial-gradient(circle at 90% 12%, rgba(34, 211, 238, 0.12), transparent 34%), var(--bg); color: var(--ink); line-height: 1.55; min-height: 100vh; }
+        .page { max-width: 1240px; margin: 0 auto; }
+        .hero { text-align: center; max-width: 780px; margin: 0 auto 28px; }
+        .hero-badge { display: inline-flex; align-items: center; gap: 8px; padding: 6px 14px; border-radius: 999px; background: rgba(124, 108, 255, 0.12); border: 1px solid rgba(124, 108, 255, 0.28); color: #4f46e5; font-size: 12px; font-weight: 700; letter-spacing: 0.03em; text-transform: uppercase; margin-bottom: 14px; }
+        .hero-dot { width: 8px; height: 8px; border-radius: 50%; background: #10b981; box-shadow: 0 0 0 4px rgba(16, 185, 129, 0.2); }
+        h1 { margin: 0 0 12px; font-size: clamp(26px, 4.4vw, 44px); line-height: 1.15; letter-spacing: -0.03em; color: var(--ink); }
+        .hero-sub { margin: 0 auto 20px; font-size: clamp(14px, 1.8vw, 17px); color: var(--muted); max-width: 660px; }
+        .hero-stats { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+        .stat-pill { padding: 8px 14px; border-radius: 12px; background: var(--surface); border: 1px solid var(--border); font-size: 12.5px; font-weight: 600; color: #1e293b; box-shadow: 0 6px 20px rgba(15, 23, 42, 0.04); }
+        .demo-bar { position: sticky; top: 12px; z-index: 40; margin: 0 auto 22px; padding: 12px 16px; border-radius: 18px; background: var(--surface); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); border: 1px solid var(--border); box-shadow: 0 14px 36px rgba(15, 23, 42, 0.08); display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; }
+        .demo-group { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+        .demo-tag { font-size: 11px; font-weight: 800; letter-spacing: 0.05em; text-transform: uppercase; color: #64748b; margin-right: 4px; }
+        .demo-btn { padding: 9px 14px; border-radius: 11px; border: 1px solid rgba(15, 23, 42, 0.14); background: #0f172a; color: #ffffff; font-size: 13px; font-weight: 600; cursor: pointer; transition: transform 0.15s ease, background-color 0.2s ease, box-shadow 0.2s ease; }
+        .demo-btn:hover { transform: translateY(-1px); }
+        .demo-btn.is-active { background: #dc2626; border-color: #dc2626; box-shadow: 0 8px 20px rgba(220, 38, 38, 0.28); }
+        .demo-btn.secondary { background: #f8fafc; color: #0f172a; }
+        .demo-btn.secondary:hover { background: #eef2f7; }
+        .demo-label { display: inline-flex; align-items: center; gap: 8px; padding: 5px 10px; border-radius: 11px; background: #f8fafc; border: 1px solid rgba(15, 23, 42, 0.14); font-size: 13px; font-weight: 600; color: #334155; cursor: pointer; }
+        .demo-label input[type="color"] { width: 28px; height: 24px; border: none; background: transparent; padding: 0; cursor: pointer; }
+        .widget-wrap { border-radius: 24px; transition: all 0.2s ease; }
+        .log-card { margin-top: 22px; border-radius: 16px; background: #0b0e17; color: #cbd5e1; border: 1px solid rgba(255, 255, 255, 0.1); overflow: hidden; box-shadow: 0 18px 40px rgba(15, 23, 42, 0.14); }
+        .log-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 16px; background: rgba(255, 255, 255, 0.04); border-bottom: 1px solid rgba(255, 255, 255, 0.08); font-size: 12px; font-weight: 600; color: #94a3b8; }
+        .log-clear { padding: 4px 10px; border-radius: 8px; border: 1px solid rgba(255, 255, 255, 0.16); background: transparent; color: #e2e8f0; font-size: 11.5px; cursor: pointer; }
+        .demo-log { padding: 14px 16px; font-size: 12.5px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; overflow-x: auto; white-space: pre-wrap; word-break: break-word; }
+        body.stress-test { background: repeating-linear-gradient(135deg, #2b002b, #2b002b 16px, #001f1f 16px, #001f1f 32px) !important; }
+        body.stress-test .hero, body.stress-test .hero *, body.stress-test .demo-bar, body.stress-test .demo-bar *, body.stress-test .log-card, body.stress-test .log-card * { font-family: 'Comic Sans MS', 'Papyrus', cursive !important; letter-spacing: 1.6px !important; color: #ff00aa !important; border-color: #00ff00 !important; }
+        body.stress-test h1 { font-size: 38px !important; text-shadow: 3px 3px 0 #00ffff !important; }
+        body.stress-test .demo-btn, body.stress-test .demo-label { background: #ffff00 !important; color: #ff0000 !important; transform: skewX(-10deg) !important; }
+        body.stress-test .demo-label input[type="color"] { padding: 0 !important; transform: none !important; width: 28px !important; height: 24px !important; }
+        body.stress-test .widget-wrap { background: repeating-linear-gradient(45deg, #ff00aa, #ff00aa 10px, #00ffff 10px, #00ffff 20px) !important; padding: 16px !important; border-radius: 0 !important; }
+        @media (max-width: 640px) { body { padding: 18px 10px 44px; } .demo-bar { position: static; padding: 12px; } .hero-stats { gap: 6px; } .stat-pill { font-size: 11.5px; padding: 6px 10px; } }
+    </style>
+</head>
+<body>
+    <div class="page">
+        <header class="hero">
+            <div class="hero-badge"><span class="hero-dot"></span> Shadow DOM · Vanilla JS · Zero Build</div>
+            <h1>CatalogFlow: витрина услуг digital-агентства</h1>
+            <p class="hero-sub">Встраивается в Tilda, WordPress или самопис за 2 минуты без конфликтов CSS. Живой поиск, фильтры в URL, кэш в sessionStorage и события лидов для аналитики.</p>
+            <div class="hero-stats">
+                <span class="stat-pill">0 конфликтов чужих стилей</span>
+                <span class="stat-pill">1 файл: widget.js</span>
+                <span class="stat-pill">CustomEvent('catalog:lead')</span>
+                <span class="stat-pill">Адаптив 320–1440px</span>
+            </div>
+        </header>
+
+        <div class="demo-bar" id="demo-bar">
+            <div class="demo-group">
+                <span class="demo-tag">Демо-стенд</span>
+                <button type="button" class="demo-btn" id="btn-stress">Стресс-тест чужих стилей</button>
+                <button type="button" class="demo-btn secondary" id="btn-theme">Тема: Dark</button>
+                <label class="demo-label">Акцент <input type="color" id="input-accent" value="#7c6cff"></label>
+            </div>
+            <div class="demo-group">
+                <button type="button" class="demo-btn secondary" id="btn-api-fail">Симулировать сбой API</button>
+                <button type="button" class="demo-btn secondary" id="btn-clear-cache">Сбросить кэш</button>
+            </div>
+        </div>
+
+        <div class="widget-wrap">
+            <catalog-widget id="catalog-widget" data-api-url="catalog.json" data-accent="#7c6cff" data-theme="dark" data-per-page="6"></catalog-widget>
+        </div>
+
+        <div class="log-card">
+            <div class="log-head">
+                <span>Консоль интеграции · CustomEvent('catalog:lead')</span>
+                <button type="button" class="log-clear" id="btn-clear-log">Очистить</button>
+            </div>
+            <div class="demo-log" id="demo-log">Ожидание событий... Нажмите «Заказать» на любой карточке.</div>
+        </div>
+    </div>
+
+    <script>
+        const widget = document.getElementById('catalog-widget');
+        const btnStress = document.getElementById('btn-stress');
+        const btnTheme = document.getElementById('btn-theme');
+        const inputAccent = document.getElementById('input-accent');
+        const btnApiFail = document.getElementById('btn-api-fail');
+        const btnClearCache = document.getElementById('btn-clear-cache');
+        const btnClearLog = document.getElementById('btn-clear-log');
+        const demoLog = document.getElementById('demo-log');
+
+        let brokenApi = false;
+
+        btnStress.addEventListener('click', () => {
+            const active = document.body.classList.toggle('stress-test');
+            btnStress.classList.toggle('is-active', active);
+            btnStress.textContent = active ? 'Выключить кривые стили' : 'Стресс-тест чужих стилей';
+        });
+
+        btnTheme.addEventListener('click', () => {
+            const nextTheme = widget.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+            widget.setAttribute('data-theme', nextTheme);
+            btnTheme.textContent = `Тема: ${nextTheme === 'dark' ? 'Dark' : 'Light'}`;
+        });
+
+        inputAccent.addEventListener('input', (e) => {
+            widget.setAttribute('data-accent', e.target.value);
+        });
+
+        btnApiFail.addEventListener('click', () => {
+            brokenApi = !brokenApi;
+            widget.setAttribute('data-api-url', brokenApi ? 'catalog-broken.json' : 'catalog.json');
+            btnApiFail.classList.toggle('is-active', brokenApi);
+            btnApiFail.textContent = brokenApi ? 'Вернуть рабочий API' : 'Симулировать сбой API';
+        });
+
+        btnClearCache.addEventListener('click', () => {
+            Object.keys(sessionStorage).filter((k) => k.startsWith('catalog_widget_cache::')).forEach((k) => sessionStorage.removeItem(k));
+            widget.loadData({ forceRefresh: true });
+        });
+
+        btnClearLog.addEventListener('click', () => {
+            demoLog.textContent = 'Лог очищен. Ожидание новых событий...';
+        });
+
+        document.addEventListener('catalog:lead', (e) => {
+            console.log('catalog:lead', e.detail);
+            const time = new Date().toLocaleTimeString('ru-RU');
+            demoLog.textContent = `[${time}] catalog:lead (${e.detail.stage})\n${JSON.stringify(e.detail, null, 2)}`;
+        });
+    </script>
+</body>
+</html>
