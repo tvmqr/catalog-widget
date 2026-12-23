@@ -118,6 +118,7 @@
         });
 
         btnClearCache.addEventListener('click', () => {
+            // Чистим только ключи этого виджета, чтобы не затронуть остальное хранилище страницы.
             Object.keys(sessionStorage).filter((k) => k.startsWith('catalog_widget_cache::')).forEach((k) => sessionStorage.removeItem(k));
             widget.loadData({ forceRefresh: true });
         });
@@ -126,6 +127,7 @@
             demoLog.textContent = 'Лог очищен. Ожидание новых событий...';
         });
 
+        // Событие всплывает из Shadow DOM благодаря composed: true в виджете.
         document.addEventListener('catalog:lead', (e) => {
             console.log('catalog:lead', e.detail);
             const time = new Date().toLocaleTimeString('ru-RU');

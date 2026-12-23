@@ -1,10 +1,18 @@
+/**
+ * CatalogWidget — автономный веб-компонент витрины/каталога без сборщиков и зависимостей.
+ * Инкапсулирует разметку и стили в Shadow DOM, чтобы внешние каскады CMS/лендинга
+ * не ломали сетку и контролы виджета.
+ */
 class CatalogWidget extends HTMLElement {
+  // Реактивная конфигурация через data-атрибуты (тема, акцент, валюта, источник данных).
   static get observedAttributes() {
     return ['data-api-url', 'data-currency', 'data-theme', 'data-accent', 'data-per-page'];
   }
 
   constructor() {
     super();
+    // open позволяет внешним тестам/диагностике инспектировать дерево при необходимости,
+    // но сохраняет полную изоляцию CSS-каскада.
     this.attachShadow({ mode: 'open' });
     this.cacheTtlMs = 3 * 60 * 1000;
     this._searchTimer = null;
@@ -12,6 +20,8 @@ class CatalogWidget extends HTMLElement {
     this._handleKeyDown = this._handleKeyDown.bind(this);
     this._handlePopState = this._handlePopState.bind(this);
 
+    // Восстанавливаем фильтры из query string до первого рендера, чтобы лендинги из рекламы
+    // открывались сразу на нужном срезе каталога.
     const urlFilters = this.readUrlFilters();
     this.state = {
       items: [],
@@ -32,12 +42,15 @@ class CatalogWidget extends HTMLElement {
   connectedCallback() {
     this.config = this.readConfig();
     this.state.visibleCount = this.config.perPage;
+
+    // Делегирование на shadowRoot переживает точечные перерисовки сетки и модалки.
     this.shadowRoot.addEventListener('click', (e) => this._handleClick(e));
     this.shadowRoot.addEventListener('input', (e) => this._handleInput(e));
     this.shadowRoot.addEventListener('change', (e) => this._handleChange(e));
     this.shadowRoot.addEventListener('submit', (e) => this._handleSubmit(e));
     window.addEventListener('keydown', this._handleKeyDown);
     window.addEventListener('popstate', this._handlePopState);
+
     this.render();
     this.loadData();
   }
@@ -46,6 +59,8 @@ class CatalogWidget extends HTMLElement {
     if (oldValue === newValue || !this.isConnected) return;
     const prevApi = this.config ? this.config.apiUrl : null;
     this.config = this.readConfig();
+
+    // При смене эндпоинта обходим кэш, чтобы не показать данные от старого источника.
     if (name === 'data-api-url' && prevApi !== this.config.apiUrl) {
       this.loadData({ forceRefresh: true });
       return;
@@ -92,12 +107,14 @@ class CatalogWidget extends HTMLElement {
     if (this.state.sort && this.state.sort !== 'default') params.set('sort', this.state.sort);
     else params.delete('sort');
     const nextSearch = params.toString();
+    // replaceState не засоряет историю браузера на каждом клике по фильтру.
     window.history.replaceState(null, '', `${url.pathname}${nextSearch ? `?${nextSearch}` : ''}${url.hash}`);
   }
 
   emitLeadEvent(stage, extra = {}) {
     const item = this.state.selectedItem;
     if (!item) return;
+    // composed: true пробивает границу Shadow DOM, чтобы GTM/Метрика/CRM ловили лиды на document.
     this.dispatchEvent(new CustomEvent('catalog:lead', {
       bubbles: true,
       composed: true,
@@ -159,6 +176,7 @@ class CatalogWidget extends HTMLElement {
       return;
     }
 
+    // Обновляем поля формы без перерендера модалки, чтобы не терять фокус и каретку.
     const field = e.target.closest('[data-field]');
     if (field && this.state.selectedItem) {
       const key = field.getAttribute('data-field');
@@ -284,6 +302,7 @@ class CatalogWidget extends HTMLElement {
     const form = e.target.closest('[data-role="lead-form"]');
     if (!form || !this.state.selectedItem) return;
     e.preventDefault();
+    // Guard против двойного сабмита до завершения имитации запроса.
     if (this.state.leadForm.submitting) return;
 
     const name = this.state.leadForm.name.trim();
@@ -387,6 +406,7 @@ class CatalogWidget extends HTMLElement {
   }
 
   writeCache(items) {
+    // sessionStorage может быть недоступен в строгих режимах приватности; падать из-за кэша нельзя.
     try { sessionStorage.setItem(this.getCacheKey(), JSON.stringify({ savedAt: Date.now(), items })); } catch {}
   }
 
@@ -493,6 +513,7 @@ class CatalogWidget extends HTMLElement {
         if (cached) { this.state.items = cached; this.state.loading = false; this.renderCatalogSection(); this.bindImageLoaders(); return; }
       }
       await new Promise((resolve) => setTimeout(resolve, 600));
+      // no-store при forceRefresh гарантирует, что ретрай после 404/500 не вернёт старый кэш HTTP/прокси.
       const response = await fetch(this.config.apiUrl, { cache: forceRefresh ? 'no-store' : 'default' });
       if (!response.ok) throw new Error(`Ошибка загрузки каталога (HTTP ${response.status})`);
       const data = await response.json();
@@ -519,6 +540,7 @@ class CatalogWidget extends HTMLElement {
       else {
         img.addEventListener('load', markLoaded, { once: true });
         img.addEventListener('error', () => {
+          // Флаг предотвращает зацикливание error -> fallback -> error.
           if (img.dataset.fallbackApplied) { markLoaded(); return; }
           img.dataset.fallbackApplied = '1';
           img.src = fallback;
@@ -629,6 +651,7 @@ class CatalogWidget extends HTMLElement {
   }
 
   render() {
+    // Каркас тулбара строится один раз, чтобы ввод в поиск не сбрасывал фокус.
     this.shadowRoot.innerHTML = `
       <style>${this.styles}</style>
       <div class="widget-container">
